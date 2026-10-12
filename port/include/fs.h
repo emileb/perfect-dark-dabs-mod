@@ -71,11 +71,23 @@ s32 fsChooseOutputDir(const char *name, char *dst, u32 dstSize);
 // Every place that folder can be, in the order they are searched; the folders
 // these files went in before it existed (data/, xbla/) are the caller's to add
 // after them, so an install that was working keeps working.
+#ifdef __ANDROID__
+// First beside the game data, in either of the launcher's folders, where the player can reach it (also over SAF)
+#define FS_ADDED_CONTENT_SEARCH \
+	"$B/" FS_ADDED_CONTENT_DIR, \
+	"$P/" FS_ADDED_CONTENT_DIR, \
+	"$Q/" FS_ADDED_CONTENT_DIR, \
+	"$E/" FS_ADDED_CONTENT_DIR, \
+	"$H/" FS_ADDED_CONTENT_DIR, \
+	"./" FS_ADDED_CONTENT_DIR, \
+	"$S/" FS_ADDED_CONTENT_DIR
+#else
 #define FS_ADDED_CONTENT_SEARCH \
 	"$E/" FS_ADDED_CONTENT_DIR, \
 	"$H/" FS_ADDED_CONTENT_DIR, \
 	"./" FS_ADDED_CONTENT_DIR, \
 	"$S/" FS_ADDED_CONTENT_DIR
+#endif
 
 // Makes the folder, with a note in it saying what goes there, where
 // fsChooseOutputDir() would put it. dst gets the "$E/..." or "$S/..." form.

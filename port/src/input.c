@@ -1059,7 +1059,9 @@ s32 inputInit(void)
 #endif
 	}
 	if (useRawInput) {
+#ifndef __ANDROID__
 		SDL_SetHint(SDL_HINT_JOYSTICK_RAWINPUT, "1");
+#endif
 #ifdef SDL_HINT_JOYSTICK_RAWINPUT_CORRELATE_XINPUT
 		SDL_SetHint(SDL_HINT_JOYSTICK_RAWINPUT_CORRELATE_XINPUT, "1");
 #elif defined(SDL_HINT_JOYSTICK_HIDAPI_CORRELATE_XINPUT)
@@ -1271,6 +1273,22 @@ s32 inputReadController(s32 idx, OSContPad *npad)
 		}
 	}
 
+#ifdef __ANDROID__
+	// Touch controls and the OpenTouch gamepad code drive player 1
+	if (idx != 0) {
+		return 0;
+	}
+
+	s32 leftX = 0;
+	s32 leftY = 0;
+	s32 rightX = 0;
+	s32 rightY = 0;
+
+	void IN_ANDROID(uint32_t *buttons, int32_t *leftX, int32_t *leftY, int32_t *X1, int32_t *Y1);
+	u32 androidButtons = 0;
+	IN_ANDROID(&androidButtons, &rightX, &rightY, &leftX, &leftY);
+	npad->button |= androidButtons;
+#else
 	if (!pads[idx]) {
 		return 0;
 	}
@@ -1284,6 +1302,7 @@ s32 inputReadController(s32 idx, OSContPad *npad)
 	leftY = inputAxisScale(leftY, cfg->deadzone[cfg->axisMap[0][1]], inputAxisSens(cfg, cfg->axisMap[0][1]));
 	rightX = inputAxisScale(rightX, cfg->deadzone[cfg->axisMap[1][0]], inputAxisSens(cfg, cfg->axisMap[1][0]));
 	rightY = inputAxisScale(rightY, cfg->deadzone[cfg->axisMap[1][1]], inputAxisSens(cfg, cfg->axisMap[1][1]));
+#endif
 
 	if (!npad->stick_x && leftX) {
 		npad->stick_x = leftX / 0x100;

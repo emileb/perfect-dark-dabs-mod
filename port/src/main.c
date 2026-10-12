@@ -202,7 +202,11 @@ static void mainApplySettingsRevision(void)
 	g_SettingsRevision = SETTINGS_REVISION;
 }
 
+#ifdef __ANDROID__
+int main_mobile(int argc, const char **argv)
+#else
 int main(int argc, const char **argv)
+#endif
 {
 	sysInitArgs(argc, argv);
 

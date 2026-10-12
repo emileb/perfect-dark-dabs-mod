@@ -15,6 +15,11 @@ static u32 nextSize = 0;
 
 static s32 bufferSize = 512;
 static s32 queueLimit = 8192;
+#ifdef __ANDROID__
+static s32 queueTarget = 2048; // Android's output takes ~40ms of audio at a time, so keep more ahead of it
+#else
+static s32 queueTarget = 1100; // samples the audio manager keeps queued (Audio.QueueTarget)
+#endif
 static s32 sampleRate = 22020;
 static u64 queuedTotal = 0; // stereo bytes ever queued: where the next mixed buffer lands in the output
 static FILE *dumpFile = NULL; // --audio-dump FILE: every buffer queued, raw, as the device got it (s16, 2 or 6 channels), for tests
@@ -233,6 +238,11 @@ s32 audioGetSamplesBuffered(void)
 	return audioGetBytesBuffered() / 4;
 }
 
+s32 audioGetQueueTarget(void)
+{
+	return queueTarget;
+}
+
 // Stereo frames queued since boot: the output position the next mix lands at
 // (netplay's event log puts its sounds against the mixed audio by it)
 u64 audioGetFramesQueued(void)
@@ -327,6 +337,7 @@ PD_CONSTRUCTOR static void audioConfigInit(void)
 {
 	configRegisterInt("Audio.BufferSize", &bufferSize, 0, 1 * 1024 * 1024);
 	configRegisterInt("Audio.QueueLimit", &queueLimit, 0, 1 * 1024 * 1024);
+	configRegisterInt("Audio.QueueTarget", &queueTarget, 184, 1 * 1024 * 1024);
 	configRegisterInt("Audio.SurroundOutput", &surroundOutput, AUDIO_SURROUND_AUTO, AUDIO_SURROUND_HEADPHONES);
 	configRegisterInt("Audio.SurroundLFE", &surroundLfe, 0, 100);
 	configRegisterInt("Audio.HeadphoneRoom", &headphoneRoom, 0, 100);

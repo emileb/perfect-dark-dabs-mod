@@ -373,6 +373,9 @@ bool ghostnetIsSignedIn(void)
 	return same;
 }
 
+#endif // PD_GHOST_NET
+
+// Also used by the lobby and community code, which build without a ghost server
 /**
  * Pull one value out of a flat JSON object.
  *
@@ -477,6 +480,8 @@ bool ghostnetJsonField(const char *json, const char *end, const char *key,
 
 	return true;
 }
+
+#ifdef PD_GHOST_NET
 
 #define GHOSTNET_AGENT "pd-dabs-mod-ghost/1"
 
@@ -893,6 +898,8 @@ bool ghostnetSend(const struct ghostnetreq *req, struct ghostnetbuf *buf,
  * the PIN as the actual control, but sending it in clear would still be
  * handing it to anyone on the same network.
  */
+#endif // PD_GHOST_NET
+
 /**
  * Copy a string into a JSON string literal, escaping what would end it early.
  *
@@ -934,6 +941,8 @@ void ghostnetJsonEscape(const char *src, char *dst, u32 dstsize)
 
 	dst[i] = '\0';
 }
+
+#ifdef PD_GHOST_NET
 
 /**
  * Whether a reply says it worked.

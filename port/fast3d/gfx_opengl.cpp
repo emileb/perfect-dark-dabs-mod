@@ -274,8 +274,14 @@ static struct ShaderProgram* gfx_opengl_create_and_load_new_shader(uint64_t shad
     struct CCFeatures cc_features = { 0 };
     gfx_cc_get_features(shader_id0, shader_id1, &cc_features);
 
+#ifdef __ANDROID__
+    // Off the stack, which is small on Android
+    static char vs_buf[2048];
+    static char fs_buf[8192];
+#else
     char vs_buf[2048];
     char fs_buf[8192];
+#endif
     size_t vs_len = 0;
     size_t fs_len = 0;
     size_t num_floats = 4;
@@ -1787,7 +1793,11 @@ static void gfx_opengl_init_extensions(void) {
 }
 
 static void gfx_opengl_init(void) {
+#ifdef __ANDROID__
+    if (!gladLoadGLES2Loader(gl_load_proc) || glGetString == NULL || glEnable == NULL) {
+#else
     if (!gladLoadGLLoader(gl_load_proc) || glGetString == NULL || glEnable == NULL) {
+#endif
         sysFatalSetupError("Could not load OpenGL.\nReported SDL error: %s", SDL_GetError());
     }
 
@@ -1883,6 +1893,14 @@ static void gfx_opengl_on_resize(void) {
 
 static void gfx_opengl_start_frame(void) {
     frame_count++;
+#ifdef __ANDROID__
+    // The touch controls draw between frames: put back the buffers and program they changed
+    glBindVertexArray(opengl_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, opengl_vbo);
+    if (gl_cur_prg) {
+        glUseProgram(gl_cur_prg->opengl_program_id);
+    }
+#endif
     gl_mesh_start_frame();
 }
 
@@ -2471,7 +2489,9 @@ static bool gfx_opengl_taa_resolve(int fb_id, const float *params, int out, int 
 static void gfx_opengl_end_frame(void) {
     gl_mesh_leave();
     gfx_opengl_grade_frame();
+#ifndef __ANDROID__
     glFlush();
+#endif
 }
 
 static void gfx_opengl_finish_render(void) {

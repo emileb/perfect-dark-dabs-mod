@@ -122,8 +122,14 @@ struct ghostnetreq {
 	const char *headers;
 };
 
+#ifdef PLATFORM_64BIT
 _Static_assert(sizeof(struct ghostnetreq) == 5 * sizeof(void *) + 4 * sizeof(s32) + sizeof(void *),
 		"struct ghostnetreq must lay out the same in every file that fills one in");
+#else
+// No padding between the fields on 32-bit
+_Static_assert(sizeof(struct ghostnetreq) == 5 * sizeof(void *) + 4 * sizeof(s32),
+		"struct ghostnetreq must lay out the same in every file that fills one in");
+#endif
 
 /**
  * Carry out one request. Defined once per backend, in ghostnet.c.

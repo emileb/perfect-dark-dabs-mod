@@ -8686,6 +8686,12 @@ extern "C" void gfx_run(Gfx* commands) {
                                             gfx_current_window_dimensions.height, 1, false, true, true,
                                             !game_renders_to_framebuffer);
     gfx_rapi->start_frame();
+#ifdef __ANDROID__
+    // The touch controls draw between frames: redo the blend, depth and texture state they changed
+    gfx_rapi->set_use_alpha(rendering_state.alpha_blend, rendering_state.modulate, rendering_state.additive);
+    rendering_state.depth_mode = UINT32_MAX;
+    rdp.textures_changed[0] = rdp.textures_changed[1] = true;
+#endif
     gfx_rapi->start_draw_to_framebuffer(game_renders_to_framebuffer ? game_framebuffer : 0,
                                         (float)gfx_current_dimensions.height / SCREEN_HEIGHT);
     gfx_rapi->clear_framebuffer(true, false);
@@ -8731,6 +8737,10 @@ extern "C" void gfx_run(Gfx* commands) {
         gfx_pre_swap_callback();
     }
 
+#ifdef __ANDROID__
+    // The touch controls are drawn on swap and must not be clipped
+    gfx_rapi->set_scissor(0, 0, gfx_current_window_dimensions.width, gfx_current_window_dimensions.height);
+#endif
     gfx_wapi->swap_buffers_begin();
 }
 

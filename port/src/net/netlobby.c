@@ -140,6 +140,10 @@ static s32 s_UdpDone = 0;         // action thread only: learnt, or the lobby of
 
 #endif
 
+#ifndef PD_GHOST_NET
+static const s32 s_HttpRtt = -1; // no HTTP without a ghost server connection
+#endif
+
 // the main thread's copies
 static struct netlobbyroomsum s_Rooms[NETLOBBY_MAXROOMS];
 static s32 s_NumRooms = 0;
@@ -2961,12 +2965,14 @@ static void lobbyTakeOver(void)
 	s_MainIsHost = 1;
 	s_Adopted = 1;
 
+#ifdef PD_GHOST_NET
 	SDL_LockMutex(s_Lock);
 	s_IsHost = 1;
 	snprintf(s_Secret, sizeof(s_Secret), "%s", s_Room.yousecret);
 	snprintf(s_UdpKey, sizeof(s_UdpKey), "%s", s_Room.youudpkey);
 	SDL_CondBroadcast(s_Wake);
 	SDL_UnlockMutex(s_Lock);
+#endif
 
 	netSessionLobbySetRoom(s_Room.sum.id, s_Room.yousecret);
 	netRdvEnter(1, s_Room.sum.id, s_Room.youudpid, s_Room.youudpkey);
@@ -3019,11 +3025,13 @@ static void lobbyStepDown(void)
 	s_HostWaitStart = 0;
 	s_RelaunchDue = 0;
 
+#ifdef PD_GHOST_NET
 	SDL_LockMutex(s_Lock);
 	s_IsHost = 0;
 	s_Secret[0] = '\0';
 	snprintf(s_UdpKey, sizeof(s_UdpKey), "%s", s_Room.youudpkey);
 	SDL_UnlockMutex(s_Lock);
+#endif
 
 	netRdvEnter(0, s_Room.sum.id, s_Room.youudpid, s_Room.youudpkey);
 	snprintf(s_MainUdpKey, sizeof(s_MainUdpKey), "%s", s_Room.youudpkey);

@@ -33,6 +33,9 @@
 #include "jpegread.h"
 #include "pngwrite.h"
 #include "system.h"
+#ifdef __ANDROID__
+#include <sys/stat.h>
+#endif
 #include "romdata.h"
 #include "dxt.h"
 #include "texpack.h"
@@ -2728,9 +2731,18 @@ static void texpackListEntry(const char *name, void *arg)
 		// as a directory is how the rest of this file tells the two apart.
 		snprintf(sub, sizeof(sub), "%s/%s", dir, name);
 
+#ifdef __ANDROID__
+		// A stat, not a scan: listing a pack's thousands of files over SAF takes seconds
+		struct stat st;
+
+		if (stat(sub, &st) != 0 || !S_ISDIR(st.st_mode)) {
+			return;
+		}
+#else
 		if (fsScanDir(sub, NULL, NULL) < 0) {
 			return;
 		}
+#endif
 	}
 
 	// An archive is listed under its name without the extension, so that
@@ -2789,6 +2801,26 @@ static const char *texpackPacksDir(void)
 	return dir;
 }
 
+/**
+ * Where an archive pack is unpacked: beside the packs, or on Android in the
+ * app's own cache folder, which is fast storage the system can clear.
+ */
+static const char *texpackCacheRoot(void)
+{
+#ifdef __ANDROID__
+	static char dir[FS_MAXPATH + 1];
+	const char *cache = sysArgGetString("--android-cache-dir");
+
+	if (cache) {
+		snprintf(dir, sizeof(dir), "%s/" TEXPACK_PACKS_DIR, cache);
+		fsCreateDir(dir);
+		return dir;
+	}
+#endif
+
+	return texpackPacksDir();
+}
+
 void texpackRefreshPacks(void)
 {
 	const char *dir;
@@ -2801,6 +2833,21 @@ void texpackRefreshPacks(void)
 	if (dir) {
 		fsScanDir(dir, texpackListEntry, (void *)dir);
 	}
+
+#ifdef __ANDROID__
+	// Also in the game data folders the launcher passes, where players can reach them
+	for (s32 n = 0; ; n++) {
+		const char *datadir = sysArgGetStringN("--android-data-dir", n);
+		char extra[FS_MAXPATH + 1];
+
+		if (!datadir) {
+			break;
+		}
+
+		snprintf(extra, sizeof(extra), "%s/" TEXPACK_PACKS_DIR, datadir);
+		fsScanDir(extra, texpackListEntry, (void *)extra);
+	}
+#endif
 
 	// "Why is my pack not in the list" is the question this feature invites,
 	// and the answer is usually that what was dropped in is a file rather than
@@ -2904,7 +2951,7 @@ static const char *texpackResolveSelected(void)
 	}
 
 	{
-		const char *root = texpackPacksDir();
+		const char *root = texpackCacheRoot();
 
 		if (!root) {
 			return NULL;
@@ -4516,6 +4563,18 @@ static s32 texpackPathIsInPacksDir(const char *path)
 		return 1;
 	}
 
+#ifdef __ANDROID__
+	// Or in the cache folder an archive pack was unpacked to
+	{
+		const char *cache = texpackCacheRoot();
+		const u32 clen = cache ? strlen(cache) : 0;
+
+		if (clen && !strncmp(path, cache, clen) && path[clen] == '/' && path[clen + 1]) {
+			return 1;
+		}
+	}
+#endif
+
 	return 0;
 }
 
@@ -4602,7 +4661,7 @@ s32 texpackDeletePack(s32 index)
 
 		// And the copy that was unpacked from it, which is the larger half.
 		{
-			const char *root = texpackPacksDir();
+			const char *root = texpackCacheRoot();
 
 			if (root) {
 				snprintf(cache, sizeof(cache), "%s/" TEXPACK_CACHE_DIR "/%s", root, pack.name);

@@ -44,6 +44,9 @@ static s32 portable;
 
 static char saveDir[FS_MAXPATH + 1]; // replaces $S
 static char homeDir[FS_MAXPATH + 1]; // replaces $H
+#ifdef __ANDROID__
+static char androidDataDirs[2][FS_MAXPATH + 1]; // replace $P and $Q: the launcher's two game data folders
+#endif
 static char exeDir[FS_MAXPATH + 1];  // replaces $E
 
 static s32 fsPathIsWritable(const char *path)
@@ -412,6 +415,10 @@ const char *fsFullPath(const char *relPath)
 			case 'M': expStr = numModDirs ? modDirs[0] : NULL; break;
 			case 'B': expStr = baseDir; break;
 			case 'S': expStr = saveDir; break;
+#ifdef __ANDROID__
+			case 'P': expStr = androidDataDirs[0]; break;
+			case 'Q': expStr = androidDataDirs[1]; break;
+#endif
 			default: break;
 		}
 		if (expStr) {
@@ -688,6 +695,15 @@ s32 fsInit(void)
 		}
 	}
 	strncpy(baseDir, fsFullPath(path), FS_MAXPATH);
+
+#ifdef __ANDROID__
+	for (s32 i = 0; i < 2; ++i) {
+		const char *datadir = sysArgGetStringN("--android-data-dir", i);
+		if (datadir) {
+			strncpy(androidDataDirs[i], datadir, FS_MAXPATH);
+		}
+	}
+#endif
 
 	// get paths to the mod dirs and expand them if needed
 	// mod directories are overlaid on top of the base directory, in order
@@ -1178,6 +1194,17 @@ s32 fsChooseOutputDir(const char *name, char *dst, u32 dstSize)
 {
 	static const char *const roots[] = { "$E", "$S" };
 
+#ifdef __ANDROID__
+	// Caches go in the app's own cache folder: fast storage the system can clear
+	if (!strcmp(name, "cache") && sysArgGetString("--android-cache-dir")) {
+		snprintf(dst, dstSize, "%s", sysArgGetString("--android-cache-dir"));
+
+		if (fsPathIsWritable(dst)) {
+			return 0;
+		}
+	}
+#endif
+
 	for (u32 i = 0; i < sizeof(roots) / sizeof(roots[0]); i++) {
 		snprintf(dst, dstSize, "%s/%s", roots[i], name);
 
@@ -1289,6 +1316,12 @@ s32 fsAddedContentDir(char *dst, u32 dstSize)
 	char path[FS_MAXPATH + 1];
 	FILE *f;
 
+#ifdef __ANDROID__
+	// Beside the game data, where the player can reach it; the user files folder they cannot
+	snprintf(dst, dstSize, "$B/" FS_ADDED_CONTENT_DIR);
+
+	if ((fsFileSize(dst) < 0 && fsCreateDir(dst) != 0) || !fsPathIsWritable(fsFullPath(dst)))
+#endif
 	if (fsChooseOutputDir(FS_ADDED_CONTENT_DIR, dst, dstSize) != 0) {
 		return -1;
 	}

@@ -71,6 +71,11 @@ void menuCountDialogs(void)
 	}
 }
 
+#ifdef __ANDROID__
+// Read by the touch controls to pick the menu layout
+s32 anyopen = false;
+#endif
+
 void menuTick(void)
 {
 	s32 i;
@@ -78,7 +83,9 @@ void menuTick(void)
 	s32 k;
 	s32 isdialogopen;
 	s32 sp340 = true;
+#ifndef __ANDROID__
 	s32 anyopen = false;
+#endif
 
 #if PAL
 	g_ScaleX = 1;
@@ -102,6 +109,9 @@ void menuTick(void)
 				}
 			}
 
+#ifdef __ANDROID__
+			anyopen = true;
+#endif
 			return;
 		}
 	}
@@ -115,6 +125,9 @@ void menuTick(void)
 
 	menuCountDialogs();
 
+#ifdef __ANDROID__
+	anyopen = false;
+#endif
 	for (i = 0; i < ARRAYCOUNT(g_Menus); i++) {
 		if (i);
 

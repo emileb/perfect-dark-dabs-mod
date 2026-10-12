@@ -6,6 +6,7 @@
 s32 audioInit(void);
 s32 audioGetBytesBuffered(void);
 s32 audioGetSamplesBuffered(void);
+s32 audioGetQueueTarget(void);
 u64 audioGetFramesQueued(void);
 
 // What the device is actually running at, for anything that has to describe the

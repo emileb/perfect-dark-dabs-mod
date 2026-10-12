@@ -213,6 +213,16 @@ static void gfx_sdl_init(const struct GfxWindowInitSettings *set) {
         }
     }
 
+#ifdef __ANDROID__
+    // GLES 3.0 first, as the launcher sets up
+    if (verstart != 0) {
+        glver[0][0] = 3;
+        glver[0][1] = 0;
+        glver[0][2] = SDL_GL_CONTEXT_PROFILE_ES;
+        verstart = 0;
+    }
+#endif
+
     ctx = NULL;
     u32 vmin = 0, vmaj = 0, vprof = SDL_GL_CONTEXT_PROFILE_COMPATIBILITY;
     const char *vprofstr = "";

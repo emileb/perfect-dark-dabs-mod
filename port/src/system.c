@@ -16,6 +16,12 @@
 #include "crashreport.h"
 #include "video.h"
 
+#ifdef __ANDROID__
+#include <android/log.h>
+#include "LogWritter.h"
+#include "fs.h"
+#endif
+
 #ifdef PLATFORM_WIN32
 
 #include <windows.h>
@@ -219,8 +225,13 @@ void sysLogPrintf(s32 level, const char *fmt, ...)
 		}
 	}
 
+#ifdef __ANDROID__
+	__android_log_print(ANDROID_LOG_INFO, "PERFECT DARK", "%s%s", prefix[level], logmsg);
+	LogWritter_Write(logmsg);
+#else
 	FILE *fout = (level == LOG_NOTE) ? stdout : stderr;
 	fprintf(fout, "%s%s\n", prefix[level], logmsg);
+#endif
 
 	// And into the ring a crash report is built from, which is the only copy
 	// of these lines a player who never passed --log has.
@@ -379,8 +390,21 @@ s32 sysRestartRequested(void)
 	return restartRequested;
 }
 
+#ifdef __ANDROID__
+// The user files folder stands in for both the home and the executable's folder
+static void sysGetAndroidUserPath(char *outPath, const u32 outLen)
+{
+	snprintf(outPath, outLen, "%s/perfectdark_dabs", getenv("USER_FILES"));
+	fsCreateDir(outPath);
+}
+#endif
+
 void sysGetExecutablePath(char *outPath, const u32 outLen)
 {
+#ifdef __ANDROID__
+	sysGetAndroidUserPath(outPath, outLen);
+	return;
+#endif
 	// try asking SDL
 	char *sdlPath = SDL_GetBasePath();
 
@@ -415,6 +439,10 @@ void sysGetExecutablePath(char *outPath, const u32 outLen)
 
 void sysGetHomePath(char *outPath, const u32 outLen)
 {
+#ifdef __ANDROID__
+	sysGetAndroidUserPath(outPath, outLen);
+	return;
+#endif
 	// try asking SDL
 	char *sdlPath = SDL_GetPrefPath("", "perfectdark");
 

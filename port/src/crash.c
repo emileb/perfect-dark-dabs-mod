@@ -171,7 +171,7 @@ static long __stdcall crashHandler(PEXCEPTION_POINTERS exinfo)
 	return EXCEPTION_CONTINUE_EXECUTION;
 }
 
-#elif defined(PLATFORM_LINUX)
+#elif defined(PLATFORM_LINUX) && !defined(__ANDROID__) // Android leaves crashes to debuggerd
 
 #include <ucontext.h>
 #include <signal.h>
@@ -327,7 +327,7 @@ void crashInit(void)
 	SetErrorMode(SEM_FAILCRITICALERRORS);
 	prevExFilter = SetUnhandledExceptionFilter(crashHandler);
 	g_CrashEnabled = 1;
-#elif defined(PLATFORM_LINUX)
+#elif defined(PLATFORM_LINUX) && !defined(__ANDROID__)
 	struct sigaction sigact = { 0 };
 	sigact.sa_flags = SA_SIGINFO | SA_ONSTACK;
 	sigact.sa_sigaction = crashHandler;
@@ -348,7 +348,7 @@ void crashShutdown(void)
 	if (prevExFilter) {
 		SetUnhandledExceptionFilter(prevExFilter);
 	}
-#elif defined(PLATFORM_LINUX)
+#elif defined(PLATFORM_LINUX) && !defined(__ANDROID__)
 	sigaction(SIGSEGV, &prevSigAction, NULL);
 	sigaction(SIGABRT, &prevSigAction, NULL);
 	sigaction(SIGBUS,  &prevSigAction, NULL);

@@ -88,7 +88,9 @@ extern "C" {
 
 /* byte string operations */
 
-#ifndef PLATFORM_OSX
+#ifdef __ANDROID__
+#include <strings.h> // bionic's own bcopy and bzero clash with these
+#elif !defined(PLATFORM_OSX)
 extern void     bcopy(const void *, void *, size_t);
 extern int      bcmp(const void *, const void *, size_t);
 extern void     bzero(void *, size_t);
