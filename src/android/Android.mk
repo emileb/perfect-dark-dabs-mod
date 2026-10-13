@@ -76,11 +76,14 @@ LOCAL_CFLAGS += -D__MOBILE__ -DENGINE_NAME=\"perfect_dark_dabs\" -DPERFECT_DARK
 LOCAL_CFLAGS += -funsigned-char -fno-strict-aliasing -fno-inline-functions -fwrapv
 LOCAL_CFLAGS += -include $(PD_DABS_PATH)/src/generated/android/versioninfo.h
 LOCAL_CFLAGS += -DDT_POLYREF64=1 -DDT_VIRTUAL_QUERYFILTER=1
+# Ghost Trials, the online lobby and its rooms go over HTTPS
+LOCAL_CFLAGS += -DPD_HAVE_CURL
 LOCAL_CFLAGS += -Wno-error -Wno-format-security -Wno-constant-conversion -Wno-implicit-const-int-float-conversion -Wno-address \
                 -Wno-empty-body -Wno-int-in-bool-context -Wno-misleading-indentation -Wno-missing-braces -Wno-multichar \
                 -Wno-tautological-compare -Wno-unused-but-set-variable -Wno-unused-value -Wno-unused-variable -Wno-pointer-sign \
                 -Wno-unused-function
-LOCAL_CONLYFLAGS := -std=gnu11
+# No unwind tables for C: nothing unwinds through it, saves about 1MB
+LOCAL_CONLYFLAGS := -std=gnu11 -fno-asynchronous-unwind-tables -fno-unwind-tables
 LOCAL_CPPFLAGS := -std=c++20
 
 LOCAL_C_INCLUDES := $(PD_DABS_PATH)/include \
@@ -161,7 +164,9 @@ LOCAL_SRC_FILES += src/lib/ultra/io/vimodentsclan1.c \
                    src/textureconfig.c
 
 LOCAL_LDLIBS := -lEGL -ldl -llog -lz -lm -lc -lGLESv2
-LOCAL_STATIC_LIBRARIES := pd_dabs_unrar pd_dabs_hdp pd_dabs_recast logwritter
+# Export only the JNI entry points (src/android/exports.map)
+LOCAL_LDFLAGS := -Wl,--version-script=$(PD_DABS_PATH)/src/android/exports.map -Wl,--exclude-libs,ALL
+LOCAL_STATIC_LIBRARIES := pd_dabs_unrar pd_dabs_hdp pd_dabs_recast logwritter curl openssl_ssl openssl_crypto
 LOCAL_SHARED_LIBRARIES := touchcontrols SDL2 saffal
 
 include $(BUILD_SHARED_LIBRARY)

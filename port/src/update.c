@@ -1203,7 +1203,7 @@ void updateInstall(void)
 
 bool updateIsAvailable(void)
 {
-#ifdef PD_GHOST_NET
+#if defined(PD_GHOST_NET) && !defined(__ANDROID__) // an APK cannot replace itself
 	return true;
 #else
 	return false;

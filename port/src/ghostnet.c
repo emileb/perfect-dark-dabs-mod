@@ -782,6 +782,38 @@ static int ghostnetCurlProgress(void *arg, curl_off_t dltotal, curl_off_t dlnow,
 	return req->cancel && *req->cancel ? 1 : 0;
 }
 
+#ifdef __ANDROID__
+/**
+ * OpenSSL cannot read Android's own CA store (its files are named by another
+ * hash), so the app ships Mozilla's bundle as an asset, read once.
+ */
+static void ghostnetCurlAndroidCa(CURL *curl)
+{
+	static SDL_SpinLock lock;
+	static void *pem = NULL;
+	static size_t pemLen = 0;
+	static s32 loaded = 0;
+
+	SDL_AtomicLock(&lock);
+
+	if (!loaded) {
+		loaded = 1;
+		pem = SDL_LoadFile("cacert.pem", &pemLen);
+
+		if (!pem) {
+			sysLogPrintf(LOG_WARNING, "ghost: no cacert.pem asset, HTTPS will fail: %s", SDL_GetError());
+		}
+	}
+
+	SDL_AtomicUnlock(&lock);
+
+	if (pem) {
+		struct curl_blob blob = { pem, pemLen, CURL_BLOB_NOCOPY };
+		curl_easy_setopt(curl, CURLOPT_CAINFO_BLOB, &blob);
+	}
+}
+#endif
+
 bool ghostnetSend(const struct ghostnetreq *req, struct ghostnetbuf *buf,
 		s32 *status, char *err, u32 errsize)
 {
@@ -804,6 +836,9 @@ bool ghostnetSend(const struct ghostnetreq *req, struct ghostnetbuf *buf,
 	curl_easy_setopt(curl, CURLOPT_TIMEOUT, (long)(req->timeout > 0 ? req->timeout : GHOSTNET_TIMEOUT));
 	curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
 	curl_easy_setopt(curl, CURLOPT_USERAGENT, GHOSTNET_AGENT);
+#ifdef __ANDROID__
+	ghostnetCurlAndroidCa(curl);
+#endif
 	curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
 	curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, ghostnetCurlProgress);
 	curl_easy_setopt(curl, CURLOPT_XFERINFODATA, (void *)req);

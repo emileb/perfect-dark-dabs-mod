@@ -272,7 +272,7 @@ void crashReportDiscard(void)
 
 s32 crashReportCanSend(void)
 {
-#ifdef PD_GHOST_NET
+#if defined(PD_GHOST_NET) && !defined(__ANDROID__) // Android port crashes are not Dab's to look at
 	return true;
 #else
 	return false;
