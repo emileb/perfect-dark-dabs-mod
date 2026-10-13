@@ -270,6 +270,15 @@ static const char* gl_input_interp(const struct CCFeatures& cc) {
     return cc.opt_shade_linear && !gl_es && gl_glsl_version >= 130 ? "noperspective " : "";
 }
 
+// ES: the fog values reach 255 * w, past mediump's 65504 (whole triangles in the fog's colour)
+static const char* gl_fog_precision(void) {
+#ifdef __ANDROID__
+    return gl_es ? "highp " : "";
+#else
+    return "";
+#endif
+}
+
 static struct ShaderProgram* gfx_opengl_create_and_load_new_shader(uint64_t shader_id0, uint32_t shader_id1) {
     struct CCFeatures cc_features = { 0 };
     gfx_cc_get_features(shader_id0, shader_id1, &cc_features);
@@ -324,10 +333,10 @@ static struct ShaderProgram* gfx_opengl_create_and_load_new_shader(uint64_t shad
         // triangle that starts behind the camera fogs as the N64 would after
         // clipping it, rather than as a lerp from a vertex that is not on screen
         append_line(vs_buf, &vs_len, "INPUT vec4 aFog;");
-        append_line(vs_buf, &vs_len, "INPUT float aFogOffset;");
+        vs_len += sprintf(vs_buf + vs_len, "INPUT %sfloat aFogOffset;\n", gl_fog_precision());
         append_line(vs_buf, &vs_len, "OUTPUT vec4 vFog;");
-        append_line(vs_buf, &vs_len, "OUTPUT float vFogOffset;");
-        append_line(vs_buf, &vs_len, "OUTPUT vec2 vFogZW;");
+        vs_len += sprintf(vs_buf + vs_len, "OUTPUT %sfloat vFogOffset;\n", gl_fog_precision());
+        vs_len += sprintf(vs_buf + vs_len, "OUTPUT %svec2 vFogZW;\n", gl_fog_precision());
         num_floats += 5;
     }
 
@@ -426,8 +435,8 @@ static struct ShaderProgram* gfx_opengl_create_and_load_new_shader(uint64_t shad
     }
     if (cc_features.opt_fog) {
         append_line(fs_buf, &fs_len, "INPUT vec4 vFog;");
-        append_line(fs_buf, &fs_len, "INPUT float vFogOffset;");
-        append_line(fs_buf, &fs_len, "INPUT vec2 vFogZW;");
+        fs_len += sprintf(fs_buf + fs_len, "INPUT %sfloat vFogOffset;\n", gl_fog_precision());
+        fs_len += sprintf(fs_buf + fs_len, "INPUT %svec2 vFogZW;\n", gl_fog_precision());
     }
     if (cc_features.opt_grayscale) {
         append_line(fs_buf, &fs_len, "INPUT vec4 vGrayscaleColor;");
@@ -660,7 +669,8 @@ static struct ShaderProgram* gfx_opengl_create_and_load_new_shader(uint64_t shad
         if (cc_features.opt_fog_linear) {
             append_line(fs_buf, &fs_len, "    float fogFactor = clamp(vFogZW.y * vFog.a + vFogOffset, 0.0, 255.0) / 255.0;");
         } else {
-            append_line(fs_buf, &fs_len, "    float fogW = (abs(vFogZW.y) < 0.0001) ? 0.0001 : vFogZW.y;");
+            fs_len += sprintf(fs_buf + fs_len, "    %sfloat fogW = (abs(vFogZW.y) < 0.0001) ? 0.0001 : vFogZW.y;\n",
+                              gl_fog_precision());
             if (cc_features.opt_fog_vertex) {
                 // the offset came times each vertex's w (G_FOG_VERTEX_EXT)
                 append_line(fs_buf, &fs_len, "    float fogFactor = clamp((vFogZW.x / fogW) * vFog.a + vFogOffset / fogW, 0.0, 255.0) / 255.0;");
