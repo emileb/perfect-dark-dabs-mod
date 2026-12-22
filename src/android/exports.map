@@ -1,0 +1,8 @@
+# Only what Java looks up by name; everything else stays local to the library
+{
+  global:
+    JNI_OnLoad;
+    Java_*;
+  local:
+    *;
+};
